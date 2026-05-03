@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=45", "wheel", "pyside6"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "Coursework"
+version = "1.0.0"
+description = "Egg Boiling Process Simulator"
+requires-python = ">=3.9"
+dependencies = ["PySide6>=6.0"]
+
+[tool.pyside6-project]
+files = [
+    "src/app.py",
+    "src/models.py",
+    "src/egg_boiling.py",
+    "src/ui_widgets.py",
+    "src/config.py"
+]
