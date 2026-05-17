@@ -1,6 +1,6 @@
 """Custom widgets for the egg boiling GUI."""
 
-from PySide6.QtCore import Qt, QRect
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QBrush, QPen, QPainterPath
 from PySide6.QtWidgets import (
     QWidget,
@@ -11,8 +11,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QComboBox,
     QPushButton,
-    QProgressBar,
-    QGroupBox,
+    QGroupBox
 )
 
 
@@ -25,7 +24,8 @@ class EggVisualization(QWidget):
         self.readiness = 0.0
         self.setMinimumSize(150, 180)
 
-    def set_readiness(self, readiness: float) -> None:
+
+    def set_readiness(self, readiness: float):
         """
         Set egg readiness level (0-100).
 
@@ -35,7 +35,8 @@ class EggVisualization(QWidget):
         self.readiness = max(0, min(100, readiness))
         self.update()
 
-    def paintEvent(self, _) -> None:
+
+    def paintEvent(self, _):
         """Paint the egg visualization."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
@@ -45,24 +46,38 @@ class EggVisualization(QWidget):
         center_x = width // 2
         center_y = height // 2
 
-        # Create smooth egg shape using bezier curves
+        # Create smooth egg shape using multiple bezier curves for a natural egg shape
         egg_path = QPainterPath()
-        
-        # Start from top center
+
+        # Start from top center (more rounded)
         egg_path.moveTo(center_x, center_y - 50)
-        
-        # Right side - curve down to bottom point
+
+        # Upper right segment (from top to widest point)
         egg_path.cubicTo(
-            center_x + 35, center_y - 40,  # control point
-            center_x + 38, center_y + 10,  # control point
-            center_x, center_y + 55        # bottom point
+            center_x + 22, center_y - 48,  # control point 1 - gentle start
+            center_x + 42, center_y - 20,  # control point 2 - gradual widening
+            center_x + 45, center_y + 15    # end point (widest area)
         )
-        
-        # Left side - curve up back to top
+
+        # Lower right segment (from widest point to bottom)
         egg_path.cubicTo(
-            center_x - 38, center_y + 10,  # control point
-            center_x - 35, center_y - 40,  # control point
-            center_x, center_y - 50        # back to top
+            center_x + 42, center_y + 40,  # control point 1 - smooth transition
+            center_x + 25, center_y + 55,  # control point 2 - gentle taper
+            center_x, center_y + 58         # bottom point - rounded but distinct
+        )
+
+        # Lower left segment (from bottom to widest point)
+        egg_path.cubicTo(
+            center_x - 25, center_y + 55,  # control point 1 - symmetrical taper
+            center_x - 42, center_y + 40,  # control point 2 - smooth transition
+            center_x - 45, center_y + 15    # end point (widest area)
+        )
+
+        # Upper left segment (from widest point to top)
+        egg_path.cubicTo(
+            center_x - 42, center_y - 20,  # control point 1 - gradual narrowing
+            center_x - 22, center_y - 48,  # control point 2 - gentle finish
+            center_x, center_y - 50         # back to top - soft rounded top
         )
 
         # Draw white egg shell
@@ -71,12 +86,120 @@ class EggVisualization(QWidget):
         painter.drawPath(egg_path)
 
         # Draw yolk in the center (only this changes color)
-        yolk_color = self._get_color_for_readiness(self.readiness)
+        yolk_color = MultiEggVisualization._get_color_for_readiness(self.readiness)
         painter.setBrush(QBrush(yolk_color))
         painter.setPen(QPen(yolk_color.darker(150), 1))
         painter.drawEllipse(center_x - 16, center_y - 12, 32, 38)
 
         painter.end()
+
+
+class MultiEggVisualization(QWidget):
+    """Widget for displaying multiple eggs in a grid layout."""
+
+    def __init__(self, parent=None):
+        """Initialize multi-egg visualization widget."""
+        super().__init__(parent)
+        self.readiness = 0.0
+        self.egg_count = 1
+        self.setMinimumHeight(220)
+
+    def set_readiness(self, readiness: float):
+        """Set readiness level for all eggs."""
+        self.readiness = max(0, min(100, readiness))
+        self.update()
+
+    def set_egg_count(self, count: int):
+        """Set number of eggs to display."""
+        self.egg_count = max(1, count)
+        self.update()
+
+    def paintEvent(self, _):
+        """Paint multiple eggs in a grid."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+
+        # Calculate egg size and spacing
+        egg_width = 60
+        egg_height = 75
+        margin_x = 10
+        margin_y = 10
+        spacing_x = 5
+        spacing_y = 10
+
+        # Calculate max eggs per row (leave margin for scrollbar/UI)
+        available_width = self.width() - 2 * margin_x
+        max_per_row = max(1, available_width // (egg_width + spacing_x))
+
+        # Draw each egg
+        for i in range(self.egg_count):
+            row = i // max_per_row
+            col = i % max_per_row
+
+            x = margin_x + col * (egg_width + spacing_x)
+            y = margin_y + row * (egg_height + spacing_y)
+
+            self._draw_single_egg(painter, x, y, egg_width, egg_height)
+
+        painter.end()
+
+    def _draw_single_egg(self, painter: QPainter, x: int, y: int, width: int, height: int):
+        """Draw a single egg at the specified position."""
+        center_x = x + width // 2
+        center_y = y + height // 2
+
+        # Scale coordinates for egg drawing
+        scale_x = width / 90
+        scale_y = height / 116
+
+        # Create egg shape (scaled version of original)
+        egg_path = QPainterPath()
+        egg_path.moveTo(center_x, center_y - 50 * scale_y)
+
+        # Upper right
+        egg_path.cubicTo(
+            center_x + 22 * scale_x, center_y - 48 * scale_y,
+            center_x + 42 * scale_x, center_y - 20 * scale_y,
+            center_x + 45 * scale_x, center_y + 15 * scale_y,
+        )
+
+        # Lower right
+        egg_path.cubicTo(
+            center_x + 42 * scale_x, center_y + 40 * scale_y,
+            center_x + 25 * scale_x, center_y + 55 * scale_y,
+            center_x, center_y + 58 * scale_y,
+        )
+
+        # Lower left
+        egg_path.cubicTo(
+            center_x - 25 * scale_x, center_y + 55 * scale_y,
+            center_x - 42 * scale_x, center_y + 40 * scale_y,
+            center_x - 45 * scale_x, center_y + 15 * scale_y,
+        )
+
+        # Upper left
+        egg_path.cubicTo(
+            center_x - 42 * scale_x, center_y - 20 * scale_y,
+            center_x - 22 * scale_x, center_y - 48 * scale_y,
+            center_x, center_y - 50 * scale_y,
+        )
+
+        # Draw egg shell
+        painter.setBrush(QBrush(QColor(255, 255, 255)))
+        painter.setPen(QPen(Qt.black, 1))
+        painter.drawPath(egg_path)
+
+        # Draw yolk
+        yolk_color = MultiEggVisualization._get_color_for_readiness(self.readiness)
+        painter.setBrush(QBrush(yolk_color))
+        painter.setPen(QPen(yolk_color.darker(150), 1))
+        painter.drawEllipse(
+            int(center_x - 16 * scale_x),
+            int(center_y - 12 * scale_y),
+            int(32 * scale_x),
+            int(38 * scale_y)
+        )
+
 
     @staticmethod
     def _get_color_for_readiness(readiness: float) -> QColor:
@@ -101,6 +224,7 @@ class EggVisualization(QWidget):
         else:
             # Hard-boiled - pale
             return QColor(255, 250, 200)
+        
 
     @staticmethod
     def _get_shell_color_for_readiness(readiness: float) -> QColor:
@@ -133,7 +257,8 @@ class ReadinessScale(QWidget):
         self.setMinimumHeight(80)
         self.setStyleSheet("background-color: white; border: 1px solid #ccc;")
 
-    def set_readiness(self, readiness: float) -> None:
+
+    def set_readiness(self, readiness: float):
         """
         Set readiness level.
 
@@ -143,7 +268,8 @@ class ReadinessScale(QWidget):
         self.readiness = max(0, min(100, readiness))
         self.update()
 
-    def paintEvent(self, event) -> None:
+
+    def paintEvent(self, event):
         """Рисование шкалы готовности."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
@@ -156,9 +282,9 @@ class ReadinessScale(QWidget):
         bar_width = width - 2 * margin_x
 
         # Рисование подписи шкалы
-        painter.setPen(QPen(Qt.black))
+        painter.setPen(QPen(Qt.white))
         painter.setFont(painter.font())
-        painter.drawText(margin_x, margin_y, "Прогресс готовности:")
+        painter.drawText(margin_x, margin_y, "Степень готовности:")
 
         # Рисование фоновой полосы
         painter.setBrush(QBrush(QColor(230, 230, 230)))
@@ -203,6 +329,7 @@ class ReadinessScale(QWidget):
 
         painter.end()
 
+
     @staticmethod
     def _get_fill_color(readiness: float) -> QColor:
         """Get color based on readiness percentage."""
@@ -233,7 +360,8 @@ class ControlPanel(QWidget):
         self.speed_factor = 1.0  # Коэффициент скорости симуляции
         self.setup_ui()
 
-    def setup_ui(self) -> None:
+
+    def setup_ui(self):
         """Установка компонентов UI."""
         layout = QVBoxLayout()
 
@@ -248,6 +376,10 @@ class ControlPanel(QWidget):
         # Размер яйца
         mass_group = self._create_mass_control()
         layout.addWidget(mass_group)
+
+        # Количество яиц
+        egg_count_group = self._create_egg_count_control()
+        layout.addWidget(egg_count_group)
 
         # Температура воды
         water_temp_group = self._create_temperature_control()
@@ -310,11 +442,12 @@ class ControlPanel(QWidget):
         layout.addStretch()
         self.setLayout(layout)
 
-    def set_cooking(self, is_cooking: bool) -> None:
+
+    def set_cooking(self, is_cooking: bool):
         """Установить статус готовки."""
         self.is_cooking = is_cooking
         
-        # Блоstopать/разблокировать элементы управления параметрами
+        # Блоkировать/разблокировать элементы управления параметрами
         self.time_slider.setEnabled(not is_cooking)
         self.time_spinbox.setEnabled(not is_cooking)
         self.size_combo.setEnabled(not is_cooking)
@@ -324,6 +457,7 @@ class ControlPanel(QWidget):
         self.egg_initial_temp_slider.setEnabled(not is_cooking)
         self.egg_initial_temp_spinbox.setEnabled(not is_cooking)
         self.speed_combo.setEnabled(not is_cooking)
+        self.egg_count_spinbox.setEnabled(not is_cooking)
         
         # Переключить кнопки
         self.start_button.setEnabled(not is_cooking)
@@ -336,6 +470,7 @@ class ControlPanel(QWidget):
         else:
             self.stage_label.setText("<h3>Установка параметров</h3>")
 
+
     def update_params_info(
         self,
         water_temp: int,
@@ -343,7 +478,8 @@ class ControlPanel(QWidget):
         cooking_time: float,
         target_time: float = 0.0,
         egg_initial_temp: float = 20.0,
-    ) -> None:
+        egg_count: int = 1,
+    ):
         """Обновить информацию о параметрах."""
         elapsed_min = int(cooking_time / 60)
         elapsed_sec = int(cooking_time) % 60
@@ -356,11 +492,12 @@ class ControlPanel(QWidget):
 
         self.params_info_label.setText(
             f"🌡️ Температура воды: {water_temp}°C\n"
-            f"🥚 Начальная температура яйца: {egg_initial_temp}°C\n"
-            f"🥚 Размер яйца: {egg_mass:.0f}г\n"
-            f"⏱️ Время варки: {time_text}\n"
+            f"🌡️ Начальная температура яйца: {egg_initial_temp}°C\n"
+            f"🥚 Размер яйца: {egg_mass:.0f}г (x{egg_count})\n"
+            f"⏱️ Время варки: {time_text}\n" 
             f"⚡ Скорость: {self.speed_factor}x"
         )
+
 
     def _create_time_control(self) -> QGroupBox:
         """Создать группу управления временем варки."""
@@ -389,6 +526,7 @@ class ControlPanel(QWidget):
 
         group.setLayout(layout)
         return group
+    
 
     def _create_egg_initial_temperature_control(self) -> QGroupBox:
         """Создать группу управления начальной температурой яйца."""
@@ -419,6 +557,7 @@ class ControlPanel(QWidget):
 
         group.setLayout(layout)
         return group
+    
 
     def _create_speed_control(self) -> QGroupBox:
         """Создать группу управления скоростью симуляции."""
@@ -440,10 +579,12 @@ class ControlPanel(QWidget):
 
         group.setLayout(layout)
         return group
+    
 
-    def _on_speed_changed(self) -> None:
+    def _on_speed_changed(self):
         """Обработчик изменения скорости."""
         self.speed_factor = self.speed_combo.currentData()
+
 
     def _create_mass_control(self) -> QGroupBox:
         """Создать группу управления размером яйца."""
@@ -466,6 +607,25 @@ class ControlPanel(QWidget):
         layout.addWidget(self.size_combo)
         layout.addWidget(QLabel("Пользовательское:"))
         layout.addWidget(self.custom_mass_spinbox)
+
+        group.setLayout(layout)
+        return group
+    
+
+    def _create_egg_count_control(self) -> QGroupBox:
+        """Создать группу управления количеством яиц."""
+        group = QGroupBox("Количество яиц")
+        layout = QHBoxLayout()
+
+        self.egg_count_spinbox = QSpinBox()
+        self.egg_count_spinbox.setMinimum(1)
+        self.egg_count_spinbox.setMaximum(10)
+        self.egg_count_spinbox.setValue(1)
+        self.egg_count_spinbox.setMinimumWidth(50)
+
+        layout.addWidget(QLabel("Яиц:"))
+        layout.addWidget(self.egg_count_spinbox)
+        layout.addStretch()
 
         group.setLayout(layout)
         return group
@@ -509,7 +669,8 @@ class ResultsPanel(QWidget):
         super().__init__(parent)
         self.setup_ui()
 
-    def setup_ui(self) -> None:
+
+    def setup_ui(self):
         """Установка компонентов UI."""
         layout = QVBoxLayout()
 
@@ -547,19 +708,21 @@ class ResultsPanel(QWidget):
         self.readiness_scale = ReadinessScale()
         layout.addWidget(self.readiness_scale)
 
-        # Egg visualization
-        self.egg_viz = EggVisualization()
+        # Multi-egg visualization
+        self.egg_viz = MultiEggVisualization()
         layout.addWidget(self.egg_viz)
 
         self.setLayout(layout)
+        
 
-    def update_results(self, result: dict, recommended_times: dict = None) -> None:
+    def update_results(self, result: dict, recommended_times: dict | None = None, egg_count: int = 1):
         """
         Обновить дисплей с результатами.
 
         Args:
             result: Словарь с результатами симуляции
             recommended_times: Словарь с рекомендуемыми временами
+            egg_count: Количество яиц
         """
         temp = result.get("center_temperature", 0)
         readiness = result.get("readiness_degree", 0)
@@ -588,9 +751,9 @@ class ResultsPanel(QWidget):
 
         # Обновить рекомендуемые времена, если предоставлены
         if recommended_times:
-            soft_min, soft_max = recommended_times.get('soft', (0, 0))
-            medium_min, medium_max = recommended_times.get('medium', (0, 0))
-            hard_min, hard_max = recommended_times.get('hard', (0, 0))
+            soft_min, soft_max = recommended_times.get("soft", (0, 0))
+            medium_min, medium_max = recommended_times.get("medium", (0, 0))
+            hard_min, hard_max = recommended_times.get("hard", (0, 0))
 
             self.soft_label.setText(
                 f"Всмятку: {soft_min:.1f} - {soft_max:.1f} мин"
@@ -604,3 +767,4 @@ class ResultsPanel(QWidget):
 
         self.readiness_scale.set_readiness(readiness)
         self.egg_viz.set_readiness(readiness)
+        self.egg_viz.set_egg_count(egg_count)

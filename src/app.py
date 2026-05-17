@@ -1,7 +1,7 @@
 """Главное окно приложения Симулятор варки яиц."""
 
 import sys
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -11,35 +11,34 @@ from PySide6.QtWidgets import (
     QLabel,
 )
 
-from config import WINDOW_WIDTH, WINDOW_HEIGHT, APP_TITLE, SIMULATION_UPDATE_INTERVAL
 from egg_boiling import EggBoilingSimulator
 from models import EggSize
 from ui_widgets import ControlPanel, ResultsPanel
 
 
+SIMULATION_UPDATE_INTERVAL = 100
+
 
 class MainWindow(QMainWindow):
-    """Главное окно приложения."""
-
     def __init__(self, parent=None):
-        """Инициализация главного окна."""
         super().__init__(parent)
         self.simulator = EggBoilingSimulator()
         self.setup_ui()
         self.setup_timer()
         self.connect_signals()
         self.control_panel.update_params_info(
-            self.simulator.water_temperature,
-            self.simulator.egg_mass,
+            int(self.simulator.water_temperature),
+            self.simulator.single_egg_mass,
             self.simulator.cooking_time,
             self.simulator.target_cooking_time,
+            egg_count=self.simulator.egg_count,
         )
         self.update_display()
 
-    def setup_ui(self) -> None:
-        """Установка основного макета UI."""
-        self.setWindowTitle(APP_TITLE)
-        self.setGeometry(100, 100, WINDOW_WIDTH, WINDOW_HEIGHT)
+
+    def setup_ui(self):
+        self.setWindowTitle("Симулятор варки яиц")
+        self.setGeometry(100, 100, 1000, 800)
 
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
@@ -65,14 +64,14 @@ class MainWindow(QMainWindow):
 
         central_widget.setLayout(main_layout)
 
-    def setup_timer(self) -> None:
-        """Установка таймера симуляции."""
+
+    def setup_timer(self):
         self.sim_timer = QTimer()
         self.sim_timer.timeout.connect(self.update_simulation)
         self.sim_timer.start(SIMULATION_UPDATE_INTERVAL)
 
-    def connect_signals(self) -> None:
-        """Подключение сигналов UI к слотам."""
+
+    def connect_signals(self):
         self.control_panel.start_button.clicked.connect(self.on_start_clicked)
         self.control_panel.stop_button.clicked.connect(self.on_stop_clicked)
         self.control_panel.reset_button.clicked.connect(self.on_reset_clicked)
@@ -90,36 +89,39 @@ class MainWindow(QMainWindow):
             self.on_egg_initial_temp_changed
         )
         self.control_panel.time_spinbox.valueChanged.connect(self.on_time_changed)
+        self.control_panel.egg_count_spinbox.valueChanged.connect(self.on_egg_count_changed)
 
-    def on_start_clicked(self) -> None:
-        """Обработчик клика на кнопку 'Начать готовку'."""
+
+    def on_start_clicked(self):
         self.simulator.reset()
         self.simulator.start()
         self.control_panel.set_cooking(True)
         self.control_panel.update_params_info(
-            self.simulator.water_temperature,
-            self.simulator.egg_mass,
+            int(self.simulator.water_temperature),
+            self.simulator.single_egg_mass,
             self.simulator.cooking_time,
             self.simulator.target_cooking_time,
+            egg_count=self.simulator.egg_count,
         )
         self.control_panel.start_button.setText("Готовка началась...")
 
-    def on_stop_clicked(self) -> None:
-        """Обработчик клика на кнопку 'Остановить готовку'."""
+
+    def on_stop_clicked(self):
         self.simulator.pause()
         self.control_panel.set_cooking(False)
         self.control_panel.update_params_info(
-            self.simulator.water_temperature,
-            self.simulator.egg_mass,
+            int(self.simulator.water_temperature),
+            self.simulator.single_egg_mass,
             self.simulator.cooking_time,
             self.simulator.target_cooking_time,
             self.simulator.egg_initial_temperature,
+            self.simulator.egg_count,
         )
         self.control_panel.start_button.setText("▶ Начать готовку")
         self.update_display()
 
-    def on_reset_clicked(self) -> None:
-        """Обработчик клика на кнопку 'Сброс'."""
+
+    def on_reset_clicked(self):
         self.simulator.reset()
         self.simulator.reset_target_time()
         self.control_panel.time_spinbox.blockSignals(True)
@@ -131,16 +133,17 @@ class MainWindow(QMainWindow):
         self.control_panel.set_cooking(False)
         self.control_panel.start_button.setText("▶ Начать готовку")
         self.control_panel.update_params_info(
-            self.simulator.water_temperature,
-            self.simulator.egg_mass,
+            int(self.simulator.water_temperature),
+            self.simulator.single_egg_mass,
             self.simulator.cooking_time,
             self.simulator.target_cooking_time,
             self.simulator.egg_initial_temperature,
+            self.simulator.egg_count,
         )
         self.update_display()
 
-    def on_size_changed(self) -> None:
-        """Обработчик изменения размера яйца."""
+
+    def on_size_changed(self):
         if not self.simulator.is_running:
             mass = self.control_panel.size_combo.currentData()
             if mass:
@@ -149,72 +152,92 @@ class MainWindow(QMainWindow):
                 self.control_panel.custom_mass_spinbox.setValue(mass)
                 self.control_panel.custom_mass_spinbox.blockSignals(False)
                 self.control_panel.update_params_info(
-                    self.simulator.water_temperature,
-                    self.simulator.egg_mass,
+                    int(self.simulator.water_temperature),
+                    self.simulator.single_egg_mass,
                     self.simulator.cooking_time,
                     self.simulator.target_cooking_time,
                     self.simulator.egg_initial_temperature,
+                    self.simulator.egg_count,
                 )
 
-    def on_mass_changed(self) -> None:
-        """Обработчик изменения массы яйца."""
+
+    def on_mass_changed(self):
         if not self.simulator.is_running:
             mass = self.control_panel.custom_mass_spinbox.value()
             self.simulator.set_custom_mass(mass)
             self.control_panel.update_params_info(
-                self.simulator.water_temperature,
-                self.simulator.egg_mass,
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
                 self.simulator.cooking_time,
                 self.simulator.target_cooking_time,
                 self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
             )
 
-    def on_water_temp_changed(self) -> None:
-        """Обработчик изменения температуры воды."""
+
+    def on_water_temp_changed(self):
         if not self.simulator.is_running:
             temp = self.control_panel.water_temp_spinbox.value()
             self.simulator.set_water_temperature(temp)
             self.control_panel.update_params_info(
-                self.simulator.water_temperature,
-                self.simulator.egg_mass,
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
                 self.simulator.cooking_time,
                 self.simulator.target_cooking_time,
                 self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
             )
 
-    def on_egg_initial_temp_changed(self) -> None:
-        """Обработчик изменения начальной температуры яйца."""
+
+    def on_egg_initial_temp_changed(self):
         if not self.simulator.is_running:
             temp = self.control_panel.egg_initial_temp_spinbox.value()
             self.simulator.set_egg_initial_temperature(temp)
             self.control_panel.update_params_info(
-                self.simulator.water_temperature,
-                self.simulator.egg_mass,
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
                 self.simulator.cooking_time,
                 self.simulator.target_cooking_time,
                 self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
             )
 
-    def on_time_changed(self) -> None:
-        """Обработчик изменения времени варки."""
+
+    def on_time_changed(self):
         if not self.simulator.is_running:
             time_minutes = self.control_panel.time_spinbox.value()
             time_seconds = time_minutes * 60
             self.simulator.set_cooking_time(time_seconds)
             self.update_display()
             self.control_panel.update_params_info(
-                self.simulator.water_temperature,
-                self.simulator.egg_mass,
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
                 self.simulator.cooking_time,
                 self.simulator.target_cooking_time,
                 self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
             )
 
-    def update_simulation(self) -> None:
-        """Обновление состояния симуляции."""
+
+    def on_egg_count_changed(self):
+        if not self.simulator.is_running:
+            egg_count = self.control_panel.egg_count_spinbox.value()
+            self.simulator.set_egg_count(egg_count)
+            self.control_panel.update_params_info(
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
+                self.simulator.cooking_time,
+                self.simulator.target_cooking_time,
+                self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
+            )
+            self.update_display()
+
+
+    def update_simulation(self):
         if self.simulator.is_running:
             delta_seconds = SIMULATION_UPDATE_INTERVAL / 1000
-            # Применить коэффициент скорости
+
             delta_seconds *= self.control_panel.speed_factor
             self.simulator.increment_time(delta_seconds)
 
@@ -228,24 +251,24 @@ class MainWindow(QMainWindow):
                 self.control_panel.start_button.setText("▶ Начать готовку")
 
             self.control_panel.update_params_info(
-                self.simulator.water_temperature,
-                self.simulator.egg_mass,
+                int(self.simulator.water_temperature),
+                self.simulator.single_egg_mass,
                 self.simulator.cooking_time,
                 self.simulator.target_cooking_time,
                 self.simulator.egg_initial_temperature,
+                self.simulator.egg_count,
             )
 
         self.update_display()
 
-    def update_display(self) -> None:
-        """Обновить все элементы дисплея."""
+
+    def update_display(self):
         result = self.simulator.get_current_result()
         recommended_times = self.simulator.get_recommended_times()
-        self.results_panel.update_results(result, recommended_times)
+        self.results_panel.update_results(result, recommended_times, self.simulator.egg_count)
 
 
 def main():
-    """Точка входа приложения."""
     app = QApplication(sys.argv)
     window = MainWindow()
     window.show()

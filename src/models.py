@@ -33,6 +33,7 @@ class EggBoilingModel:
     SPECIFIC_HEAT = 3700  # J/(kg·K) - heat capacity similar to water
     HEAT_DIFFUSIVITY_SCALE = 3.0  # calibration factor for realistic egg heating rates
 
+
     @staticmethod
     def calculate_center_temperature(
         cooking_time: float,
@@ -43,7 +44,7 @@ class EggBoilingModel:
         """
         Calculate temperature at the center of the egg using realistic heat diffusion.
 
-        Implements Fourier's law of heat conduction for spherical geometry.
+        Implements Fourier"s law of heat conduction for spherical geometry.
         Models the temperature at the center of the egg as a function of time.
 
         Args:
@@ -95,6 +96,7 @@ class EggBoilingModel:
 
         return min(center_temp, water_temp)
 
+
     @staticmethod
     def calculate_readiness_degree(center_temperature: float) -> float:
         """
@@ -137,6 +139,7 @@ class EggBoilingModel:
             # Hard-boiled - 100%
             return 100.0
 
+
     @staticmethod
     def get_readiness_description(readiness: float) -> str:
         """
@@ -163,6 +166,7 @@ class EggBoilingModel:
         else:
             return "Вкрутую - полностью готово"
 
+
     @staticmethod
     def get_recommended_time(egg_mass: float, target_readiness: str, egg_initial_temp: float = 20.0) -> tuple:
         """
@@ -173,7 +177,7 @@ class EggBoilingModel:
 
         Args:
             egg_mass: Egg mass in grams
-            target_readiness: One of 'soft', 'medium', 'hard'
+            target_readiness: One of "soft", "medium", "hard"
             egg_initial_temp: Initial egg temperature in Celsius (default 20°C)
 
         Returns:
@@ -192,20 +196,21 @@ class EggBoilingModel:
         elif egg_initial_temp > 20:
             # Warmer egg needs less time
             temp_factor = 1.0 - (egg_initial_temp - 20) * 0.015  # -1.5% per degree above 20°C
-            temp_factor = max(0.7, temp_factor)  # Don't go below 70% of base time
+            temp_factor = max(0.7, temp_factor)  # Don"t go below 70% of base time
 
         # Real cooking times at 100°C water:
         # Soft-boiled (runny yolk): 4-6 minutes
         # Medium (creamy yolk): 6-9 minutes
         # Hard-boiled: 10-13 minutes
         base_times = {
-            'soft': (4 * base_factor, 6 * base_factor),
-            'medium': (7 * base_factor, 9 * base_factor),
-            'hard': (10 * base_factor, 13 * base_factor),
+            "soft": (4 * base_factor, 6 * base_factor),
+            "medium": (7 * base_factor, 9 * base_factor),
+            "hard": (10 * base_factor, 13 * base_factor),
         }
 
         min_time, max_time = base_times.get(target_readiness, (7 * base_factor, 9 * base_factor))
         return (min_time * temp_factor, max_time * temp_factor)
+
 
     @staticmethod
     def simulate(params: EggBoilingParams) -> dict:

@@ -23,49 +23,77 @@ class EggBoilingSimulator:
 
         self.cooking_time = 0.0
         self.target_cooking_time = 0.0
-        self.egg_mass = EggSize.MEDIUM.value
+        self.single_egg_mass = EggSize.MEDIUM.value
+        self.egg_count = 1
         self.is_running = False
 
-    def set_egg_size(self, size: EggSize) -> None:
-        """Set egg size."""
-        self.egg_mass = size.value
+    @property
+    def egg_mass(self) -> float:
+        """Calculate total egg mass based on count."""
+        return self.single_egg_mass * self.egg_count
 
-    def set_custom_mass(self, mass: float) -> None:
-        """Set custom egg mass in grams."""
-        if mass > 0:
-            self.egg_mass = mass
+    @egg_mass.setter
+    def egg_mass(self, value: float):
+        """For backward compatibility - sets single egg mass."""
+        self.single_egg_mass = value
 
-    def set_cooking_time(self, time_seconds: float) -> None:
-        """Set target cooking time in seconds."""
-        if time_seconds >= 0:
-            self.target_cooking_time = time_seconds
 
-    def set_water_temperature(self, temp: float) -> None:
-        """Set water temperature in Celsius."""
-        self.water_temperature = max(60, min(temp, 100))
+    def set_egg_size(self, size: EggSize):
+        self.single_egg_mass = size.value
 
-    def set_egg_initial_temperature(self, temp: float) -> None:
-        """Set egg initial temperature in Celsius."""
-        self.egg_initial_temperature = temp
 
-    def start(self) -> None:
+    def set_custom_mass(self, grams: float):
+        if grams > 0:
+            self.single_egg_mass = grams
+
+    def set_egg_count(self, count: int):
+        if count > 0:
+            self.egg_count = count
+
+    def increment_egg_count(self):
+        if self.egg_count < 10:
+            self.egg_count += 1
+
+    def decrement_egg_count(self):
+        if self.egg_count > 1:
+            self.egg_count -= 1
+
+
+    def set_cooking_time(self, seconds: float):
+        if seconds >= 0:
+            self.target_cooking_time = seconds
+
+
+    def set_water_temperature(self, celcius: float):
+        self.water_temperature = max(60, min(celcius, 100))
+
+
+    def set_egg_initial_temperature(self, celcius: float):
+        self.egg_initial_temperature = celcius
+
+
+    def start(self):
         """Start simulation."""
         self.is_running = True
 
-    def pause(self) -> None:
+
+    def pause(self):
         """Pause simulation."""
         self.is_running = False
 
-    def reset(self) -> None:
+
+    def reset(self):
         """Reset elapsed simulation time but keep target cooking time."""
         self.cooking_time = 0.0
         self.is_running = False
 
-    def reset_target_time(self) -> None:
+
+    def reset_target_time(self):
         """Reset the target cooking time."""
         self.target_cooking_time = 0.0
 
-    def increment_time(self, delta_seconds: float) -> None:
+
+    def increment_time(self, delta_seconds: float):
         """
         Increment cooking time.
 
@@ -74,6 +102,7 @@ class EggBoilingSimulator:
         """
         if self.is_running:
             self.cooking_time += delta_seconds
+
 
     def get_current_result(self) -> dict:
         """
@@ -95,6 +124,7 @@ class EggBoilingSimulator:
         result["is_running"] = self.is_running
         return result
 
+
     def get_recommended_times(self) -> dict:
         """
         Get recommended cooking times for different readiness levels.
@@ -103,10 +133,11 @@ class EggBoilingSimulator:
             Dictionary with min/max times for soft, medium, hard
         """
         return {
-            'soft': EggBoilingModel.get_recommended_time(self.egg_mass, 'soft', self.egg_initial_temperature),
-            'medium': EggBoilingModel.get_recommended_time(self.egg_mass, 'medium', self.egg_initial_temperature),
-            'hard': EggBoilingModel.get_recommended_time(self.egg_mass, 'hard', self.egg_initial_temperature),
+            "soft": EggBoilingModel.get_recommended_time(self.egg_mass, "soft", self.egg_initial_temperature),
+            "medium": EggBoilingModel.get_recommended_time(self.egg_mass, "medium", self.egg_initial_temperature),
+            "hard": EggBoilingModel.get_recommended_time(self.egg_mass, "hard", self.egg_initial_temperature),
         }
+
 
     def get_state(self) -> dict:
         """
