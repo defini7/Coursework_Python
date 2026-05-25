@@ -240,7 +240,7 @@ class MainWindow(QMainWindow):
             self.simulator.increment_time(delta_seconds)
 
             if (
-                self.simulator.target_cooking_time > 0 and
+                self.simulator.target_cooking_time >= 60.0 and
                 self.simulator.cooking_time >= self.simulator.target_cooking_time
             ):
                 self.simulator.cooking_time = self.simulator.target_cooking_time

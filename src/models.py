@@ -183,33 +183,49 @@ class EggBoilingModel:
         Returns:
             Кортеж (min_time_minutes, max_time_minutes)
         """
-        # Корректировать время в зависимости от массы относительно стандартного яйца 60 г
-        mass_ratio = egg_mass / 60.0
-        base_factor = mass_ratio ** 0.4  # Показатель для сферической теплопроводности
+        # Новая реализация: численно найти времена, при которых температура
+        # центра яйца пересекает границы, соответствующие целевой готовности.
+        # Используем саму модель `calculate_center_temperature` для консистентности.
 
-        # Корректировка по начальной температуре (20°C - база)
-        # Для холодных яиц увеличить время, для теплых уменьшить
-        temp_factor = 1.0
-        if egg_initial_temp < 20:
-            # Холодное яйцо требует больше времени
-            temp_factor = 1.0 + (20 - egg_initial_temp) * 0.02  # +2% за градус ниже 20°C
-        elif egg_initial_temp > 20:
-            # Теплое яйцо требует меньше времени
-            temp_factor = 1.0 - (egg_initial_temp - 20) * 0.015  # -1,5% за градус выше 20°C
-            temp_factor = max(0.7, temp_factor)  # Не опускаться ниже 70% базового времени
-
-        # Real cooking times at 100°C water:
-        # Soft-boiled (runny yolk): 4-6 minutes
-        # Medium (creamy yolk): 6-9 minutes
-        # Hard-boiled: 10-13 minutes
-        base_times = {
-            "soft": (4 * base_factor, 6 * base_factor),
-            "medium": (7 * base_factor, 9 * base_factor),
-            "hard": (10 * base_factor, 13 * base_factor),
+        # Определяем температурные пороги для категорий (в °C в центре):
+        thresholds = {
+            "soft": (60.0, 65.0),    # от жидкого желтка до кремового центра
+            "medium": (65.0, 70.0),  # в основном схватившийся белок, желток средней консистенции
+            "hard": (75.0, 78.0),    # полностью схваченный желток (вкрутую)
         }
 
-        min_time, max_time = base_times.get(target_readiness, (7 * base_factor, 9 * base_factor))
-        return (min_time * temp_factor, max_time * temp_factor)
+        lower_thr, upper_thr = thresholds.get(target_readiness, (65.0, 70.0))
+
+        # Максимальное разумное время (сек) для поиска — 20 минут
+        max_time_sec = 20 * 60
+
+        first_reach_lower = None
+        first_reach_upper = None
+
+        # Поиск с шагом в 1 секунду для точности
+        for t in range(0, max_time_sec + 1):
+            center_temp = EggBoilingModel.calculate_center_temperature(
+                t, 100.0, egg_initial_temp, egg_mass
+            )
+
+            if first_reach_lower is None and center_temp >= lower_thr:
+                first_reach_lower = t
+
+            if first_reach_upper is None and center_temp >= upper_thr:
+                first_reach_upper = t
+
+            if first_reach_lower is not None and first_reach_upper is not None:
+                break
+
+        # Если пороги не достигнуты в пределах max_time, выставляем верхнюю границу в max_time
+        if first_reach_lower is None:
+            first_reach_lower = max_time_sec
+        if first_reach_upper is None:
+            # Если верхний порог не достигнут, ставим немного больше нижнего или max
+            first_reach_upper = min(first_reach_lower + 120, max_time_sec)
+
+        # Возвращаем в минутах с одной десятичной
+        return (round(first_reach_lower / 60.0, 1), round(first_reach_upper / 60.0, 1))
 
 
     @staticmethod

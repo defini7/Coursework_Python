@@ -18,7 +18,7 @@ class EggBoilingSimulator:
         self.egg_initial_temperature = initial_egg_temp
 
         self.cooking_time = 0.0
-        self.target_cooking_time = 0.0
+        self.target_cooking_time = 60.0
         self.single_egg_mass = EggSize.MEDIUM.value
         self.egg_count = 1
         self.is_running = False
@@ -54,7 +54,7 @@ class EggBoilingSimulator:
 
 
     def set_cooking_time(self, seconds: float):
-        if seconds >= 0:
+        if seconds >= 60:
             self.target_cooking_time = seconds
 
 
@@ -81,7 +81,7 @@ class EggBoilingSimulator:
 
 
     def reset_target_time(self):
-        self.target_cooking_time = 0.0
+        self.target_cooking_time = 60.0
 
 
     def increment_time(self, delta_seconds: float):
@@ -137,6 +137,7 @@ class EggBoilingSimulator:
         Returns:
             Словарь со всеми текущими параметрами и результатами
         """
+
         result = self.get_current_result()
 
         return {

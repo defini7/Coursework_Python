@@ -427,12 +427,7 @@ class ControlPanel(QWidget):
         # Инфо о параметрах
         info_group = QGroupBox("Текущие параметры")
         info_layout = QVBoxLayout()
-        self.params_info_label = QLabel(
-            "Температура воды: 100°C\n"
-            "Начальная температура яйца: 20°C\n"
-            "Размер яйца: Среднее (60г)\n"
-            "Время: 0:00"
-        )
+        self.params_info_label = QLabel("\n\n\n")
         info_layout.addWidget(self.params_info_label)
         info_group.setLayout(info_layout)
         layout.addWidget(info_group)
@@ -503,12 +498,12 @@ class ControlPanel(QWidget):
         layout = QHBoxLayout()
 
         self.time_slider = QSlider(Qt.Horizontal)
-        self.time_slider.setMinimum(0)
+        self.time_slider.setMinimum(1)
         self.time_slider.setMaximum(60)
         self.time_slider.setValue(0)
 
         self.time_spinbox = QSpinBox()
-        self.time_spinbox.setMinimum(0)
+        self.time_spinbox.setMinimum(1)
         self.time_spinbox.setMaximum(60)
 
         self.time_slider.valueChanged.connect(
@@ -732,7 +727,7 @@ class ResultsPanel(QWidget):
         is_running = result.get("is_running", False)
         is_hard_ready = result.get("is_hard_ready", False)
         cooking_time = result.get("cooking_time", 0)
-        target_time = result.get("target_cooking_time", 0)
+        target_time = result.get("target_cooking_time", 60.0)
 
         if is_hard_ready:
             status = "Вкрутую готово! ✓"
