@@ -1,5 +1,3 @@
-"""Custom widgets for the egg boiling GUI."""
-
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QBrush, QPen, QPainterPath
 from PySide6.QtWidgets import (
@@ -16,10 +14,10 @@ from PySide6.QtWidgets import (
 
 
 class EggVisualization(QWidget):
-    """Visual representation of an egg with readiness coloring."""
+    """Визуальное представление яйца с окраской готовности."""
 
     def __init__(self, parent=None):
-        """Initialize egg visualization widget."""
+        """Инициализация виджета визуализации яйца."""
         super().__init__(parent)
         self.readiness = 0.0
         self.setMinimumSize(150, 180)
@@ -27,17 +25,17 @@ class EggVisualization(QWidget):
 
     def set_readiness(self, readiness: float):
         """
-        Set egg readiness level (0-100).
+        Установить уровень готовности яйца (0-100).
 
         Args:
-            readiness: Readiness percentage
+            readiness: Процент готовности
         """
         self.readiness = max(0, min(100, readiness))
         self.update()
 
 
     def paintEvent(self, _):
-        """Paint the egg visualization."""
+        """Отрисовать визуализацию яйца."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
@@ -46,46 +44,46 @@ class EggVisualization(QWidget):
         center_x = width // 2
         center_y = height // 2
 
-        # Create smooth egg shape using multiple bezier curves for a natural egg shape
+        # Создать плавную форму яйца с помощью нескольких кривых Безье для естественной формы
         egg_path = QPainterPath()
 
-        # Start from top center (more rounded)
+        # Начать с верхнего центра (более округлое)
         egg_path.moveTo(center_x, center_y - 50)
 
-        # Upper right segment (from top to widest point)
+        # Верхний правый сегмент (от вершины до самой широкой точки)
         egg_path.cubicTo(
-            center_x + 22, center_y - 48,  # control point 1 - gentle start
-            center_x + 42, center_y - 20,  # control point 2 - gradual widening
-            center_x + 45, center_y + 15    # end point (widest area)
+            center_x + 22, center_y - 48,  # контрольная точка 1 - плавное начало
+            center_x + 42, center_y - 20,  # контрольная точка 2 - постепенное расширение
+            center_x + 45, center_y + 15    # конечная точка (самая широкая зона)
         )
 
-        # Lower right segment (from widest point to bottom)
+        # Нижний правый сегмент (от самой широкой точки к низу)
         egg_path.cubicTo(
-            center_x + 42, center_y + 40,  # control point 1 - smooth transition
-            center_x + 25, center_y + 55,  # control point 2 - gentle taper
-            center_x, center_y + 58         # bottom point - rounded but distinct
+            center_x + 42, center_y + 40,  # контрольная точка 1 - плавный переход
+            center_x + 25, center_y + 55,  # контрольная точка 2 - мягкое сужение
+            center_x, center_y + 58         # нижняя точка - округлая, но отчетливая
         )
 
-        # Lower left segment (from bottom to widest point)
+        # Нижний левый сегмент (от низа до самой широкой точки)
         egg_path.cubicTo(
-            center_x - 25, center_y + 55,  # control point 1 - symmetrical taper
-            center_x - 42, center_y + 40,  # control point 2 - smooth transition
-            center_x - 45, center_y + 15    # end point (widest area)
+            center_x - 25, center_y + 55,  # контрольная точка 1 - симметричное сужение
+            center_x - 42, center_y + 40,  # контрольная точка 2 - плавный переход
+            center_x - 45, center_y + 15    # конечная точка (самая широкая зона)
         )
 
-        # Upper left segment (from widest point to top)
+        # Верхний левый сегмент (от самой широкой точки к вершине)
         egg_path.cubicTo(
-            center_x - 42, center_y - 20,  # control point 1 - gradual narrowing
-            center_x - 22, center_y - 48,  # control point 2 - gentle finish
-            center_x, center_y - 50         # back to top - soft rounded top
+            center_x - 42, center_y - 20,  # контрольная точка 1 - постепенное сужение
+            center_x - 22, center_y - 48,  # контрольная точка 2 - мягкое завершение
+            center_x, center_y - 50         # возврат к вершине - мягкий округлый верх
         )
 
-        # Draw white egg shell
+        # Нарисовать белую скорлупу яйца
         painter.setBrush(QBrush(QColor(255, 255, 255)))
         painter.setPen(QPen(Qt.black, 2))
         painter.drawPath(egg_path)
 
-        # Draw yolk in the center (only this changes color)
+        # Нарисовать желток в центре (только он меняет цвет)
         yolk_color = MultiEggVisualization._get_color_for_readiness(self.readiness)
         painter.setBrush(QBrush(yolk_color))
         painter.setPen(QPen(yolk_color.darker(150), 1))
@@ -95,31 +93,31 @@ class EggVisualization(QWidget):
 
 
 class MultiEggVisualization(QWidget):
-    """Widget for displaying multiple eggs in a grid layout."""
+    """Виджет для отображения нескольких яиц в виде сетки."""
 
     def __init__(self, parent=None):
-        """Initialize multi-egg visualization widget."""
+        """Инициализация виджета визуализации нескольких яиц."""
         super().__init__(parent)
         self.readiness = 0.0
         self.egg_count = 1
         self.setMinimumHeight(220)
 
     def set_readiness(self, readiness: float):
-        """Set readiness level for all eggs."""
+        """Установить уровень готовности для всех яиц."""
         self.readiness = max(0, min(100, readiness))
         self.update()
 
     def set_egg_count(self, count: int):
-        """Set number of eggs to display."""
+        """Установить количество отображаемых яиц."""
         self.egg_count = max(1, count)
         self.update()
 
     def paintEvent(self, _):
-        """Paint multiple eggs in a grid."""
+        """Отрисовать несколько яиц в сетке."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
-        # Calculate egg size and spacing
+        # Вычислить размер яйца и интервал
         egg_width = 60
         egg_height = 75
         margin_x = 10
@@ -127,11 +125,11 @@ class MultiEggVisualization(QWidget):
         spacing_x = 5
         spacing_y = 10
 
-        # Calculate max eggs per row (leave margin for scrollbar/UI)
+        # Вычислить максимальное количество яиц в строке (учитывая поля для прокрутки и интерфейс)
         available_width = self.width() - 2 * margin_x
         max_per_row = max(1, available_width // (egg_width + spacing_x))
 
-        # Draw each egg
+        # Нарисовать каждое яйцо
         for i in range(self.egg_count):
             row = i // max_per_row
             col = i % max_per_row
@@ -144,52 +142,52 @@ class MultiEggVisualization(QWidget):
         painter.end()
 
     def _draw_single_egg(self, painter: QPainter, x: int, y: int, width: int, height: int):
-        """Draw a single egg at the specified position."""
+        """Нарисовать одно яйцо в заданной позиции."""
         center_x = x + width // 2
         center_y = y + height // 2
 
-        # Scale coordinates for egg drawing
+        # Масштабировать координаты для рисования яйца
         scale_x = width / 90
         scale_y = height / 116
 
-        # Create egg shape (scaled version of original)
+        # Создать форму яйца (масштабированная версия оригинала)
         egg_path = QPainterPath()
         egg_path.moveTo(center_x, center_y - 50 * scale_y)
 
-        # Upper right
+        # Верхний правый
         egg_path.cubicTo(
             center_x + 22 * scale_x, center_y - 48 * scale_y,
             center_x + 42 * scale_x, center_y - 20 * scale_y,
             center_x + 45 * scale_x, center_y + 15 * scale_y,
         )
 
-        # Lower right
+        # Нижний правый
         egg_path.cubicTo(
             center_x + 42 * scale_x, center_y + 40 * scale_y,
             center_x + 25 * scale_x, center_y + 55 * scale_y,
             center_x, center_y + 58 * scale_y,
         )
 
-        # Lower left
+        # Нижний левый
         egg_path.cubicTo(
             center_x - 25 * scale_x, center_y + 55 * scale_y,
             center_x - 42 * scale_x, center_y + 40 * scale_y,
             center_x - 45 * scale_x, center_y + 15 * scale_y,
         )
 
-        # Upper left
+        # Верхний левый
         egg_path.cubicTo(
             center_x - 42 * scale_x, center_y - 20 * scale_y,
             center_x - 22 * scale_x, center_y - 48 * scale_y,
             center_x, center_y - 50 * scale_y,
         )
 
-        # Draw egg shell
+        # Нарисовать скорлупу яйца
         painter.setBrush(QBrush(QColor(255, 255, 255)))
         painter.setPen(QPen(Qt.black, 1))
         painter.drawPath(egg_path)
 
-        # Draw yolk
+        # Нарисовать желток
         yolk_color = MultiEggVisualization._get_color_for_readiness(self.readiness)
         painter.setBrush(QBrush(yolk_color))
         painter.setPen(QPen(yolk_color.darker(150), 1))
@@ -204,38 +202,38 @@ class MultiEggVisualization(QWidget):
     @staticmethod
     def _get_color_for_readiness(readiness: float) -> QColor:
         """
-        Get color based on readiness level.
+        Получить цвет на основе уровня готовности.
 
         Args:
-            readiness: Readiness percentage (0-100)
+            readiness: Процент готовности (0-100)
 
         Returns:
-            QColor object
+            Объект QColor
         """
         if readiness < 10:
-            # Raw - yellow/orange
+            # Сырое - желто-оранжевый
             return QColor(255, 200, 50)
         elif readiness < 40:
-            # Soft-boiled - light yellow
+            # Всмятку - светло-желтый
             return QColor(255, 230, 100)
         elif readiness < 70:
-            # Medium - pale yellow
+            # Среднее - бледно-желтый
             return QColor(255, 240, 150)
         else:
-            # Hard-boiled - pale
+            # Вкрутую - бледный
             return QColor(255, 250, 200)
         
 
     @staticmethod
     def _get_shell_color_for_readiness(readiness: float) -> QColor:
         """
-        Get shell tint color based on readiness.
+        Получить оттенок скорлупы на основе готовности.
 
         Args:
-            readiness: Readiness percentage
+            readiness: Процент готовности
 
         Returns:
-            QColor shell color
+            Цвет скорлупы QColor
         """
         if readiness < 20:
             return QColor(255, 255, 255)
@@ -248,10 +246,10 @@ class MultiEggVisualization(QWidget):
 
 
 class ReadinessScale(QWidget):
-    """Visual scale showing readiness level."""
+    """Визуальная шкала, показывающая уровень готовности."""
 
     def __init__(self, parent=None):
-        """Initialize readiness scale widget."""
+        """Инициализация виджета шкалы готовности."""
         super().__init__(parent)
         self.readiness = 0.0
         self.setMinimumHeight(80)
@@ -260,10 +258,10 @@ class ReadinessScale(QWidget):
 
     def set_readiness(self, readiness: float):
         """
-        Set readiness level.
+        Установить уровень готовности.
 
         Args:
-            readiness: Readiness percentage
+            readiness: Процент готовности
         """
         self.readiness = max(0, min(100, readiness))
         self.update()
@@ -332,21 +330,21 @@ class ReadinessScale(QWidget):
 
     @staticmethod
     def _get_fill_color(readiness: float) -> QColor:
-        """Get color based on readiness percentage."""
+        """Получить цвет на основе процента готовности."""
         if readiness < 20:
-            # Raw - orange
+            # Сырое - оранжевый
             return QColor(255, 100, 50)
         elif readiness < 40:
-            # Soft-boiled - lighter orange
+            # Всмятку - более светло-оранжевый
             return QColor(255, 150, 80)
         elif readiness < 60:
-            # Runny - yellow-orange
+            # Жидкое - желто-оранжевый
             return QColor(255, 180, 100)
         elif readiness < 80:
-            # Medium - light yellow
+            # Среднее - светло-желтый
             return QColor(255, 210, 120)
         else:
-            # Hard-boiled - pale yellow
+            # Вкрутую - бледно-желтый
             return QColor(255, 240, 150)
 
 
@@ -362,7 +360,7 @@ class ControlPanel(QWidget):
 
 
     def setup_ui(self):
-        """Установка компонентов UI."""
+        """Установка компонентов интерфейса."""
         layout = QVBoxLayout()
 
         # Заголовок этапа
@@ -447,7 +445,7 @@ class ControlPanel(QWidget):
         """Установить статус готовки."""
         self.is_cooking = is_cooking
         
-        # Блоkировать/разблокировать элементы управления параметрами
+        # Блокировать/разблокировать элементы управления параметрами
         self.time_slider.setEnabled(not is_cooking)
         self.time_spinbox.setEnabled(not is_cooking)
         self.size_combo.setEnabled(not is_cooking)
@@ -662,16 +660,16 @@ class ControlPanel(QWidget):
 
 
 class ResultsPanel(QWidget):
-    """Panel displaying simulation results."""
+    """Панель, отображающая результаты симуляции."""
 
     def __init__(self, parent=None):
-        """Initialize results panel."""
+        """Инициализация панели результатов."""
         super().__init__(parent)
         self.setup_ui()
 
 
     def setup_ui(self):
-        """Установка компонентов UI."""
+        """Установка компонентов интерфейса."""
         layout = QVBoxLayout()
 
         # Группа результатов
@@ -704,11 +702,11 @@ class ResultsPanel(QWidget):
         times_group.setLayout(times_layout)
         layout.addWidget(times_group)
 
-        # Readiness scale
+        # Шкала готовности
         self.readiness_scale = ReadinessScale()
         layout.addWidget(self.readiness_scale)
 
-        # Multi-egg visualization
+        # Визуализация нескольких яиц
         self.egg_viz = MultiEggVisualization()
         layout.addWidget(self.egg_viz)
 

@@ -1,4 +1,4 @@
-"""Mathematical models for egg boiling process."""
+"""Математические модели процесса варки яйца."""
 
 import math
 from dataclasses import dataclass
@@ -6,32 +6,32 @@ from enum import Enum
 
 
 class EggSize(Enum):
-    """Egg size categories."""
+    """Категории размеров яйца."""
 
-    SMALL = 50  # grams
-    MEDIUM = 60  # grams
-    LARGE = 70  # grams
+    SMALL = 50  # грамм
+    MEDIUM = 60  # грамм
+    LARGE = 70  # грамм
 
 
 @dataclass
 class EggBoilingParams:
-    """Parameters for egg boiling simulation."""
+    """Параметры для симуляции варки яйца."""
 
-    cooking_time: float  # seconds
-    egg_mass: float  # grams
-    water_temperature: float  # Celsius
-    egg_initial_temperature: float  # Celsius
+    cooking_time: float  # секунд
+    egg_mass: float  # грамм
+    water_temperature: float  # градусов Цельсия
+    egg_initial_temperature: float  # градусов Цельсия
 
 
 class EggBoilingModel:
-    """Model for egg boiling process based on realistic heat transfer physics."""
+    """Модель процесса варки яйца на основе реалистичной теплопередачи."""
 
-    # Heat transfer constants based on egg thermodynamics
-    # Accounts for spherical heat conduction into egg yolk
-    HEAT_CONDUCTIVITY = 0.5  # W/(m·K) - thermal conductivity of egg
-    DENSITY = 1050  # kg/m³ - egg density (slightly heavier than water)
-    SPECIFIC_HEAT = 3700  # J/(kg·K) - heat capacity similar to water
-    HEAT_DIFFUSIVITY_SCALE = 3.0  # calibration factor for realistic egg heating rates
+    # Константы теплопередачи на основе термодинамики яйца
+    # Учитывает сферическое теплопроводное проникновение в желток яйца
+    HEAT_CONDUCTIVITY = 0.5  # W/(m·K) - теплопроводность яйца
+    DENSITY = 1050  # kg/m³ - плотность яйца (слегка больше плотности воды)
+    SPECIFIC_HEAT = 3700  # J/(kg·K) - теплоемкость, близкая к воде
+    HEAT_DIFFUSIVITY_SCALE = 3.0  # калибровочный коэффициент для реалистичной скорости нагрева яйца
 
 
     @staticmethod
@@ -42,54 +42,54 @@ class EggBoilingModel:
         egg_mass: float,
     ) -> float:
         """
-        Calculate temperature at the center of the egg using realistic heat diffusion.
+        Вычислить температуру в центре яйца с учетом реалистичной тепловой диффузии.
 
-        Implements Fourier"s law of heat conduction for spherical geometry.
-        Models the temperature at the center of the egg as a function of time.
+        Реализует закон Фурье для сферической геометрии.
+        Моделирует температуру в центре яйца как функцию времени.
 
         Args:
-            cooking_time: Time in seconds
-            water_temp: Water temperature in Celsius
-            initial_egg_temp: Initial egg temperature in Celsius
-            egg_mass: Egg mass in grams
+            cooking_time: Время в секундах
+            water_temp: Температура воды в градусах Цельсия
+            initial_egg_temp: Начальная температура яйца в градусах Цельсия
+            egg_mass: Масса яйца в граммах
 
         Returns:
-            Temperature at center in Celsius
+            Температура в центре в градусах Цельсия
         """
         if cooking_time <= 0:
             return initial_egg_temp
 
-        # Convert mass to volume: V = m / ρ
+        # Преобразование массы в объем: V = m / ρ
         mass_kg = egg_mass / 1000
         volume_m3 = mass_kg / EggBoilingModel.DENSITY
         
-        # For sphere: V = 4/3 * π * r³, so r = (3*V / 4π)^(1/3)
+        # Для сферы: V = 4/3 * π * r³, значит r = (3*V / 4π)^(1/3)
         radius = (3 * volume_m3 / (4 * math.pi)) ** (1/3)
 
-        # Thermal diffusivity: α = k / (ρ * c)
+        # Тепловая диффузивность: α = k / (ρ * c)
         thermal_diffusivity = (
             EggBoilingModel.HEAT_CONDUCTIVITY /
             (EggBoilingModel.DENSITY * EggBoilingModel.SPECIFIC_HEAT)
         )
         effective_diffusivity = thermal_diffusivity * EggBoilingModel.HEAT_DIFFUSIVITY_SCALE
 
-        # For spherical heat conduction to center:
-        # Fourier number (dimensionless time): Fo = α*t / r²
+        # Для сферической теплопроводности к центру:
+        # Число Фурье (безразмерное время): Fo = α*t / r²
         fourier_number = effective_diffusivity * cooking_time / (radius ** 2)
 
-        # Temperature at center of sphere subjected to constant surface temperature
-        # Normalized temperature: θ = (T - T_initial) / (T_water - T_initial)
-        # For sphere: θ ≈ (π / 2*Fo)^0.5 * sin(π*√Fo) / √Fo for small Fo
-        # Or simpler approximation: θ = 1 - exp(-π²*Fo/4) for center
+        # Температура в центре сферы при постоянной температуре поверхности
+        # Нормализованная температура: θ = (T - T_initial) / (T_water - T_initial)
+        # Для сферы: θ ≈ (π / 2*Fo)^0.5 * sin(π*√Fo) / √Fo для малого Fo
+        # Или более простое приближение: θ = 1 - exp(-π²*Fo/4) для центра
         
         temp_diff = water_temp - initial_egg_temp
         
-        # More accurate series solution for center temperature
+        # Более точное рядовое решение для температуры в центре
         if fourier_number < 0.2:
-            # Series solution for small Fourier numbers
+            # Решение в ряд для малых чисел Фурье
             theta = 1 - math.exp(-fourier_number * math.pi ** 2 / 4)
         else:
-            # Asymptotic solution - approaches 1 as Fo increases
+            # Асимптотическое решение — стремится к 1 при увеличении Fo
             theta = 1 - (2 / math.pi) * math.exp(-fourier_number * math.pi ** 2 / 4)
 
         center_temp = initial_egg_temp + theta * temp_diff
@@ -100,56 +100,56 @@ class EggBoilingModel:
     @staticmethod
     def calculate_readiness_degree(center_temperature: float) -> float:
         """
-        Calculate degree of egg readiness (0-100%).
+        Вычислить степень готовности яйца (0-100%).
 
-        Based on real egg protein denaturation temperatures:
-        - < 60°C: Raw (yolk completely liquid)
-        - 60-62°C: Soft-boiled (runny yolk, set whites)
-        - 62-65°C: Medium-soft (creamy yolk center, most whites set)
-        - 65-70°C: Medium (mostly set yolk, pale yellow center)
-        - 70-75°C: Medium-hard (mostly cooked, slightly creamy center)
-        - > 75°C: Hard-boiled (completely cooked, pale yolk)
+        На основе реальных температур денатурации белков яйца:
+        - < 60°C: Сырое (желток полностью жидкий)
+        - 60-62°C: Всмятку (жидкий желток, схватившийся белок)
+        - 62-65°C: Средне-мягкое (кремовый центр желтка, белок в основном схвачен)
+        - 65-70°C: Среднее (желток в основном схвачен, бледный желтый центр)
+        - 70-75°C: Средне-крутое (в основном готово, центр слегка кремовый)
+        - > 75°C: Вкрутую (полностью готово, бледный желток)
 
         Args:
-            center_temperature: Temperature at egg center in Celsius
+            center_temperature: Температура в центре яйца в градусах Цельсия
 
         Returns:
-            Readiness degree (0-100)
+            Степень готовности (0-100)
         """
         if center_temperature < 60:
-            # Raw - 0%
+            # Сырое - 0%
             return 0.0
         elif center_temperature < 62:
-            # Soft-boiled runny - 0-30%
+            # Всмятку, жидкий желток - 0-30%
             progress = (center_temperature - 60) / 2
             return progress * 30
         elif center_temperature < 65:
-            # Medium-soft creamy - 30-60%
+            # Средне-мягкое, кремовый центр - 30-60%
             progress = (center_temperature - 62) / 3
             return 30 + progress * 30
         elif center_temperature < 70:
-            # Medium - 60-85%
+            # Среднее - 60-85%
             progress = (center_temperature - 65) / 5
             return 60 + progress * 25
         elif center_temperature < 75:
-            # Medium-hard - 85-98%
+            # Средне-крутое - 85-98%
             progress = (center_temperature - 70) / 5
             return 85 + progress * 13
         else:
-            # Hard-boiled - 100%
+            # Вкрутую - 100%
             return 100.0
 
 
     @staticmethod
     def get_readiness_description(readiness: float) -> str:
         """
-        Get text description of egg readiness.
+        Получить текстовое описание готовности яйца.
 
         Args:
-            readiness: Readiness degree (0-100)
+            readiness: Степень готовности (0-100)
 
         Returns:
-            Description string in Russian
+            Строка описания на русском языке
         """
         if readiness < 5:
             return "Сырое (жидкий желток)"
@@ -170,33 +170,33 @@ class EggBoilingModel:
     @staticmethod
     def get_recommended_time(egg_mass: float, target_readiness: str, egg_initial_temp: float = 20.0) -> tuple:
         """
-        Get recommended cooking time for target readiness.
+        Получить рекомендованное время варки для заданной готовности.
 
-        Based on real egg boiling times at 100°C water temperature.
-        Adjusted for initial egg temperature.
+        На основе реальных времен варки яиц при 100°C воды.
+        С учетом начальной температуры яйца.
 
         Args:
-            egg_mass: Egg mass in grams
-            target_readiness: One of "soft", "medium", "hard"
-            egg_initial_temp: Initial egg temperature in Celsius (default 20°C)
+            egg_mass: Масса яйца в граммах
+            target_readiness: Одна из строк "soft", "medium", "hard"
+            egg_initial_temp: Начальная температура яйца в градусах Цельсия (по умолчанию 20°C)
 
         Returns:
-            Tuple of (min_time_minutes, max_time_minutes)
+            Кортеж (min_time_minutes, max_time_minutes)
         """
-        # Adjust times based on mass relative to standard 60g egg
+        # Корректировать время в зависимости от массы относительно стандартного яйца 60 г
         mass_ratio = egg_mass / 60.0
-        base_factor = mass_ratio ** 0.4  # Exponent for spherical heat conduction
+        base_factor = mass_ratio ** 0.4  # Показатель для сферической теплопроводности
 
-        # Adjust for initial temperature (20°C is baseline)
-        # For colder eggs, increase time; for warmer eggs, decrease time
+        # Корректировка по начальной температуре (20°C - база)
+        # Для холодных яиц увеличить время, для теплых уменьшить
         temp_factor = 1.0
         if egg_initial_temp < 20:
-            # Colder egg needs more time
-            temp_factor = 1.0 + (20 - egg_initial_temp) * 0.02  # +2% per degree below 20°C
+            # Холодное яйцо требует больше времени
+            temp_factor = 1.0 + (20 - egg_initial_temp) * 0.02  # +2% за градус ниже 20°C
         elif egg_initial_temp > 20:
-            # Warmer egg needs less time
-            temp_factor = 1.0 - (egg_initial_temp - 20) * 0.015  # -1.5% per degree above 20°C
-            temp_factor = max(0.7, temp_factor)  # Don"t go below 70% of base time
+            # Теплое яйцо требует меньше времени
+            temp_factor = 1.0 - (egg_initial_temp - 20) * 0.015  # -1,5% за градус выше 20°C
+            temp_factor = max(0.7, temp_factor)  # Не опускаться ниже 70% базового времени
 
         # Real cooking times at 100°C water:
         # Soft-boiled (runny yolk): 4-6 minutes
@@ -215,13 +215,13 @@ class EggBoilingModel:
     @staticmethod
     def simulate(params: EggBoilingParams) -> dict:
         """
-        Run full simulation and return results.
+        Запустить полную симуляцию и вернуть результаты.
 
         Args:
-            params: EggBoilingParams instance
+            params: Экземпляр EggBoilingParams
 
         Returns:
-            Dictionary with simulation results
+            Словарь с результатами симуляции
         """
         center_temp = EggBoilingModel.calculate_center_temperature(
             params.cooking_time,
@@ -233,7 +233,7 @@ class EggBoilingModel:
         readiness = EggBoilingModel.calculate_readiness_degree(center_temp)
         description = EggBoilingModel.get_readiness_description(readiness)
 
-        # Determine if egg is ready (at least medium)
+        # Определить, готово ли яйцо (по крайней мере среднее)
         is_medium_ready = readiness >= 66
         is_hard_ready = readiness >= 100
 

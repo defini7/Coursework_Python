@@ -1,5 +1,3 @@
-"""Главное окно приложения Симулятор варки яиц."""
-
 import sys
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (

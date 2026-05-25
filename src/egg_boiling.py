@@ -1,22 +1,18 @@
-"""Business logic for egg boiling simulation."""
-
 from models import EggBoilingModel, EggBoilingParams, EggSize
 
 
 class EggBoilingSimulator:
-    """Manages egg boiling simulation state and execution."""
-
     def __init__(
         self,
         initial_water_temp: float = 100.0,
         initial_egg_temp: float = 20.0,
     ):
         """
-        Initialize simulator.
+        Инициализация симулятора.
 
         Args:
-            initial_water_temp: Water temperature in Celsius (default 100°C)
-            initial_egg_temp: Egg initial temperature in Celsius (default 20°C)
+            initial_water_temp: Температура воды в градусах Цельсия (по умолчанию 100°C)
+            initial_egg_temp: Начальная температура яйца в градусах Цельсия (по умолчанию 20°C)
         """
         self.water_temperature = initial_water_temp
         self.egg_initial_temperature = initial_egg_temp
@@ -29,12 +25,10 @@ class EggBoilingSimulator:
 
     @property
     def egg_mass(self) -> float:
-        """Calculate total egg mass based on count."""
         return self.single_egg_mass * self.egg_count
 
     @egg_mass.setter
     def egg_mass(self, value: float):
-        """For backward compatibility - sets single egg mass."""
         self.single_egg_mass = value
 
 
@@ -73,32 +67,29 @@ class EggBoilingSimulator:
 
 
     def start(self):
-        """Start simulation."""
         self.is_running = True
 
 
     def pause(self):
-        """Pause simulation."""
         self.is_running = False
 
 
     def reset(self):
-        """Reset elapsed simulation time but keep target cooking time."""
+        """Сбросить прошедшее время симуляции, оставив целевое время варки."""
         self.cooking_time = 0.0
         self.is_running = False
 
 
     def reset_target_time(self):
-        """Reset the target cooking time."""
         self.target_cooking_time = 0.0
 
 
     def increment_time(self, delta_seconds: float):
         """
-        Increment cooking time.
+        Увеличить время варки.
 
         Args:
-            delta_seconds: Time increment in seconds
+            delta_seconds: Приращение времени в секундах
         """
         if self.is_running:
             self.cooking_time += delta_seconds
@@ -106,10 +97,10 @@ class EggBoilingSimulator:
 
     def get_current_result(self) -> dict:
         """
-        Get current simulation result.
+        Получить текущий результат симуляции.
 
         Returns:
-            Dictionary with simulation results
+            Словарь с результатами симуляции
         """
         params = EggBoilingParams(
             cooking_time=self.cooking_time,
@@ -127,10 +118,10 @@ class EggBoilingSimulator:
 
     def get_recommended_times(self) -> dict:
         """
-        Get recommended cooking times for different readiness levels.
+        Получить рекомендованные времена варки для разных степеней готовности.
 
         Returns:
-            Dictionary with min/max times for soft, medium, hard
+            Словарь с минимальными и максимальными временами для мягкого, среднего и вкрутую
         """
         return {
             "soft": EggBoilingModel.get_recommended_time(self.egg_mass, "soft", self.egg_initial_temperature),
@@ -141,10 +132,10 @@ class EggBoilingSimulator:
 
     def get_state(self) -> dict:
         """
-        Get full simulator state.
+        Получить полный статус симулятора.
 
         Returns:
-            Dictionary with all current parameters and results
+            Словарь со всеми текущими параметрами и результатами
         """
         result = self.get_current_result()
 
