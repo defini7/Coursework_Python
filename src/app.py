@@ -239,7 +239,16 @@ class MainWindow(QMainWindow):
             delta_seconds *= self.control_panel.speed_factor
             self.simulator.increment_time(delta_seconds)
 
-            if (
+            # Проверяем текущий результат симуляции
+            result = self.simulator.get_current_result()
+            readiness_degree = result.get("readiness_degree", 0)
+
+            # Если статус готовности достиг максимума (100%), останавливаем процесс
+            if readiness_degree >= 100:
+                self.simulator.pause()
+                self.control_panel.set_cooking(False)
+                self.control_panel.start_button.setText("▶ Начать готовку")
+            elif (
                 self.simulator.target_cooking_time >= 60.0 and
                 self.simulator.cooking_time >= self.simulator.target_cooking_time
             ):
